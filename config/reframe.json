@@ -1,5 +1,5 @@
 {
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Reframe 行话改写",
   "description": "把选中文字改写成更专业、准确、自然的表达（本地 Ollama，不上传）",
   "providerId": "reframe-local-ollama",

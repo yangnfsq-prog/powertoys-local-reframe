@@ -16,3 +16,5 @@ This repository does not bundle the applications or model files listed below. In
   - The upstream repository does not declare a license at the time of publication. This repository therefore does not redistribute its `SKILL.md` or other upstream files. The prompt texts here are the project author's shorter adaptation for in-place tone rewriting and are released under this repository's MIT License.
 
 Trademarks and product names belong to their respective owners.
+
+The optional standard-mode knowledge base (`knowledge/terms.json`) contains short original summaries of public documentation and links to the referenced sources. Those sources remain subject to their own terms and licenses; the links are provided for attribution and further reading.

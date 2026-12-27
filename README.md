@@ -13,6 +13,57 @@
 
 更多示例见 [examples/before-after.md](examples/before-after.md)。
 
+## v0.3.0 新功能：标准 Reframe 原型
+
+除保留原有极速改写外，v0.3.0 增加了独立的 **标准 Reframe** 模式：先检索本地术语与案例库，再让本地模型生成一页精简报告。它不修改 `Ctrl+Alt+J` 的设置，也不替代极速模式。
+
+| 模式 | 入口 | 输出 | 本机实测 |
+|---|---|---|---|
+| **极速改写** | PowerToys 中按 `Ctrl+Alt+J` | 一段改写后的正文 | 热身后约 0.4–2.4 秒；约 300–900 本地 token |
+| **标准 Reframe（原型）** | 双击 `Start-ReframeStandard.cmd` | 术语报告：3–5 个术语、对原话的引用、本地来源、遗漏点、压缩重写 | 样例约 11 秒；约 2400–3400 本地 token |
+| **完整 Reframe** | 在联网 Agent 中调用原版技能 | 8–12 个术语、类比、联网核验链接、长报告 | 几十秒到数分钟；不在本仓库内 |
+
+### 立即体验标准版
+
+1. 先确保极速版已经安装成功（下一节），这样 Ollama 和 `qwen3:4b-instruct` 已就位。
+2. 双击仓库根目录的 **`Start-ReframeStandard.cmd`**。
+3. 窗口已自动填入一段长口语化需求；也可以换成你自己的需求，点击 **“运行标准 Reframe”**。
+4. 等待约 10 秒，右侧/下方报告区出现结果；点击 **“复制结果”** 可复制 Markdown。它不会自动替换输入，也不会操作剪贴板，除非你点击复制。
+
+标准版目前只监听本机 Ollama，不打开浏览器、不联网检索。若 Ollama 没有运行，先执行 `scripts/Test-ReframeHealth.ps1 -Fix -Warm`。
+
+### 标准版做了什么
+
+```text
+你的口语化需求
+    ↓ 关键词检索（本地 knowledge/terms.json，21 条种子术语）
+命中的 1–5 条术语 / 案例 / 已知来源
+    ↓ 与精简的 Reframe 标准提示词一起发给本机 Ollama
+qwen3:4b-instruct 生成 Markdown 报告
+    ↓ 本地校验：章节、引用链接、重写长度；不通过自动修正一次
+术语解释 + 对原话的引用 + 本地来源 + 遗漏点 + 压缩需求
+```
+
+每条知识包含：术语、口语关键词、通俗解释、真实案例、来源标题、来源链接、核验日期、可以向 AI 提的要求。当前种子库覆盖产品与项目管理、AI 应用与本地部署、隐私与权限、协作与版本管理、性能与可观测性、需求写作等方向。
+
+**原型的边界**
+
+- 当前检索是确定性的关键词规则，不是向量数据库，也不是在线搜索。没有命中时直接给出“本地知识库未命中”的说明，不调用模型、不编造术语或链接，耗时约 0 秒。
+- 本地资料没有实时核验，链接旁标注的是条目加入时的本地核验日期 `2026-12-27`。
+- 模型只允许引用命中的本地条目；程序会检查“每个提到的命中术语都保留来源链接、没有未知链接、结构完整、重写不超过 300 字”，不通过时最多让模型修正一次。
+- 4B 模型仍可能把个别限定词说得过重或遗漏细节。报告是辅助草稿，复制/采用前请自己核对，尤其是金额、合同、法律和对外承诺。
+- 想扩充领域：编辑 `knowledge/terms.json`（保持 UTF-8 JSON），按现有字段加条目，再运行 `scripts/Test-ReframeStandard.ps1` 验证。条目来源必须真实可核验，不要把未经证实的链接加入知识库。
+
+命令行运行方式：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeStandard.ps1
+# 保存结果到文件
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeStandard.ps1 -InputFile .\my-requirement.txt -OutputFile .\my-report.md
+```
+
+实际样例报告见 [examples/standard-sample-output.md](examples/standard-sample-output.md)。
+
 ## 它是什么
 
 ```text
@@ -40,7 +91,7 @@ PowerToys 结果预览 → 确认替换
 
 其他含 **Paste with AI、Ollama 提供器、自定义动作快捷键** 的 PowerToys 版本可能也可用，但未逐一验证。
 
-## 快速开始：v0.2.0 一键安装
+## 极速版一键安装（保留不变）
 
 先确认已经安装：
 
@@ -179,19 +230,30 @@ ollama ps
 ├── CHANGELOG.md
 ├── LICENSE
 ├── THIRD_PARTY_NOTICES.md
+├── Start-ReframeStandard.cmd  # 双击打开标准 Reframe 原型
 ├── config/
-│   └── reframe.json           # 动作名、默认模型、提供器 id、默认快捷键
+│   ├── reframe.json            # 动作名、默认模型、提供器 id、默认快捷键
+│   ├── standard-context.zh-CN.json   # 检索上下文标签、校验与修复提示
+│   └── standard-ui.zh-CN.json        # 标准版窗口文案
+├── knowledge/
+│   └── terms.json             # 21 条本地术语、案例与来源
 ├── prompts/
 │   ├── action.zh-CN.txt       # PowerToys 自定义动作提示词
-│   └── system.zh-CN.txt       # 本地提供器的系统提示词
+│   ├── system.zh-CN.txt       # 极速版本地提供器的系统提示词
+│   ├── standard-system.zh-CN.txt     # 标准版报告提示词
+│   └── standard-nomatch.zh-CN.md     # 未命中时的确定性说明
 ├── examples/
 │   ├── sample-input.txt       # 一段较长的口语化测试输入
-│   └── before-after.md        # 实际改写示例
+│   ├── before-after.md        # 极速改写示例
+│   └── standard-sample-output.md     # 标准版实际生成的报告
 └── scripts/
     ├── Install-Reframe.ps1    # 一键安装 / 重复运行以更新
     ├── Test-ReframeHealth.ps1 # 健康检查；-Fix 修复服务、-Warm 预热
     ├── Uninstall-Reframe.ps1  # 恢复安装前的 PowerToys 设置
     ├── Test-Reframe.ps1       # 通过 PowerToys CLI 做真实改写测试
+    ├── ReframeStandard.UI.ps1 # 标准版本地桌面窗口
+    ├── Reframe.Standard.ps1   # 检索、提示词组装、调用与校验
+    ├── Test-ReframeStandard.ps1 # 标准版 CLI 测试
     └── Reframe.Common.ps1     # 脚本共享函数
 ```
 

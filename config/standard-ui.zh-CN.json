@@ -1,0 +1,20 @@
+{
+  "windowTitle": "Reframe 标准版 · 本地原型 v0.3.0",
+  "intro": "粘贴一段口语化需求或描述，按“运行标准 Reframe”。原型会检索本地术语与案例库，再用本地模型生成一页精简报告；不会替换原输入，也不会联网查证。",
+  "run": "运行标准 Reframe",
+  "copy": "复制结果",
+  "clear": "清空",
+  "close": "关闭",
+  "statusIdle": "就绪：极速快捷键 Ctrl+Alt+J 保持不变；标准版在独立窗口中运行。",
+  "statusRunning": "正在检索本地知识库并生成报告，请稍候……",
+  "statusDone": "完成：用时 {0:F1} 秒；本地 token：{1} 输入 + {2} 输出；命中术语：{3}",
+  "statusNoMatch": "本地知识库未命中：为避免编造来源，本次没有调用模型生成标准报告。",
+  "statusEmpty": "请先输入一段需求或描述。",
+  "statusCopied": "结果已复制到剪贴板。",
+  "statusError": "运行失败：{0}",
+  "copyEmpty": "还没有可复制的结果。",
+  "noMatch": "（本地知识库未命中可靠条目）",
+  "inputLabel": "你的原话（口语化描述）",
+  "outputLabel": "标准 Reframe 报告（Markdown 纯文本）",
+  "footer": "标准版是原型：检索使用本地关键词规则，资料来自本地 JSON，不进行实时联网核验。"
+}

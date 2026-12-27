@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.3.0 - 2026-12-27
+
+### Added - standard Reframe prototype
+
+- Local knowledge base with 21 curated terms and cases:
+  `knowledge/terms.json`.
+- Deterministic keyword retrieval that returns the top matching entries.
+- A separate standard-report mode that produces a compact Reframe-style
+  analysis: likely problem, 3-5 ranked terms, exact quotes from the input, local
+  evidence links, optional adjacent-field idea, missing concerns, and a
+  condensed rewritten requirement.
+- Desktop prototype: `Start-ReframeStandard.cmd` opens a local WinForms window
+  with input and report panes. No browser, account, or cloud service is used.
+- CLI: `scripts/Test-ReframeStandard.ps1` for scripted runs and saved reports.
+- Output validation with one automatic repair attempt:
+  - required sections must be present;
+  - terms mentioned from the local knowledge base must keep their source URL;
+  - no unknown URL is accepted when local entries were retrieved;
+  - the rewritten requirement must be 300 characters or fewer.
+- Deterministic no-match fallback: if no local entry matches, no model call is
+  made and no generic terms are invented.
+- Example of an actual local-model report:
+  `examples/standard-sample-output.md`.
+
+### Kept unchanged
+
+- The PowerToys `Ctrl+Alt+J` quick rewrite, provider, prompts, shortcuts, and
+  configuration are not modified by the standard prototype.
+
 ## v0.2.0 - 2026-12-27
 
 ### Added
