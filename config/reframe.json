@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "name": "Reframe 行话改写",
+  "description": "把选中文字改写成更专业、准确、自然的表达（本地 Ollama，不上传）",
+  "providerId": "reframe-local-ollama",
+  "legacyProviderIds": [
+    "reframe-ollama-local-qwen35-4b"
+  ],
+  "model": "qwen3:4b-instruct",
+  "endpoint": "http://127.0.0.1:11434/",
+  "shortcut": "Ctrl+Alt+J",
+  "systemPromptFile": "prompts/system.zh-CN.txt",
+  "actionPromptFile": "prompts/action.zh-CN.txt"
+}

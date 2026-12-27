@@ -40,7 +40,83 @@ PowerToys 结果预览 → 确认替换
 
 其他含 **Paste with AI、Ollama 提供器、自定义动作快捷键** 的 PowerToys 版本可能也可用，但未逐一验证。
 
-## 快速开始
+## 快速开始：v0.2.0 一键安装
+
+先确认已经安装：
+
+1. 带 Advanced Paste、Paste with AI、Ollama 提供器和自定义动作快捷键的 [PowerToys](https://github.com/microsoft/PowerToys/releases)。
+2. [Ollama](https://ollama.com/download)。
+
+不需要提前拉模型，也不需要手改设置。在 PowerShell 中执行：
+
+```powershell
+git clone https://github.com/yangnfsq-prog/powertoys-local-reframe.git
+cd powertoys-local-reframe
+powershell -ExecutionPolicy Bypass -File .\scripts\Install-Reframe.ps1
+```
+
+如果不想用 Git，也可以在仓库页面点 **Code → Download ZIP**，解压后在解压目录打开 PowerShell 运行最后一条命令。
+
+安装脚本会：
+
+1. 检查 PowerToys CLI、Ollama 和相关设置文件；
+2. 如果 Ollama API 没有响应，尝试启动本机 Ollama；
+3. 如果缺少 `qwen3:4b-instruct`，调用 `ollama pull` 下载；
+4. 先把现有 PowerToys 设置备份到 `%LOCALAPPDATA%\ReframePowerToys\Backups\install-时间`；
+5. 短暂关闭 PowerToys，只新增或更新本项目的 Ollama 提供器和 `Reframe 行话改写` 动作，保留其他提供器和动作；
+6. 重启 PowerToys，再用真实样例调用一次改写确认安装成功。
+
+> 安装时会短暂关闭并重启 PowerToys。请先保存 PowerToys 设置页中未保存的内容。重复运行是安全的，不会产生重复的动作或提供器；每次修改前都会新建备份。
+
+可选参数：
+
+```powershell
+# 换快捷键（只能改成一个字母，例如 Ctrl+Alt+K）
+powershell -ExecutionPolicy Bypass -File .\scripts\Install-Reframe.ps1 -Shortcut Ctrl+Alt+K
+
+# Ollama 不在默认位置时明确指定
+powershell -ExecutionPolicy Bypass -File .\scripts\Install-Reframe.ps1 -OllamaExe D:\AI\Ollama\ollama.exe
+```
+
+完整参数包括 `-Model`、`-Shortcut`、`-OllamaExe`、`-SkipModelPull`、`-SkipSmokeTest`，可用 `Get-Help .\scripts\Install-Reframe.ps1` 查看。
+
+### 健康检查与修复
+
+安装完成或以后使用异常时，先运行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeHealth.ps1 -Warm
+```
+
+它会检查 PowerToys CLI、设置、提供器、自定义动作、快捷键、Ollama 服务和模型，`-Warm` 还会做一次真实的本地推理。
+
+如果只是 Ollama 没有运行，可让脚本自动启动它并预热模型：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeHealth.ps1 -Fix -Warm
+```
+
+它只修复“Ollama 服务没有启动”这一类问题；设置缺失或模型丢失时，请重新运行安装脚本。
+
+### 回到安装前
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Uninstall-Reframe.ps1
+```
+
+默认恢复最近一次安装前的 PowerToys 设置。可用 `-BackupDirectory <路径>` 指定某个备份。它只恢复 PowerToys 设置，不会卸载 Ollama、删除模型或其他文件；备份目录也会保留，方便再次恢复。
+
+### 日常使用
+
+1. 正常用微软拼音打字，选中想改写的文字。
+2. 按 **`Ctrl + Alt + J`**。
+3. 等预览出现，点 **Paste** 确认替换；不满意可关闭预览或替换后按 `Ctrl + Z`。
+
+测试机上冷启动第一次约 19 秒，模型热起来后约 0.7–0.8 秒。其他显卡、显存是否充足、是否首次加载模型都会影响时间。
+
+也可以按 `Win + Shift + V` 打开 Advanced Paste 窗口，然后点 **Reframe 行话改写**。
+
+## 手动配置（不想运行脚本时）
 
 ### 1. 安装 Ollama 并下载模型
 
@@ -73,7 +149,7 @@ ollama ps
 | 系统提示词 | 粘贴 [prompts/system.zh-CN.txt](prompts/system.zh-CN.txt) 的全部内容 |
 | 启用高级 AI | 否 |
 
-4. 设为默认提供器。完成下一步的自定义动作后，可运行 [scripts/Test-Reframe.ps1](scripts/Test-Reframe.ps1) 验证配置。
+4. 设为默认提供器。
 
 ### 3. 添加自定义动作
 
@@ -93,23 +169,18 @@ ollama ps
 - **Use selected text for all hotkeys**（对所有快捷键使用选中的文字）：按动作快捷键时自动取选中文字。
 - **Show preview**（显示预览）：替换原文前先看结果，避免模型误改。
 
-### 4. 使用
-
-1. 正常用微软拼音打字，选中想改写的文字。
-2. 按 **`Ctrl + Alt + J`**。
-3. 等预览出现，点 **Paste** 确认替换；不满意可关闭预览或替换后按 `Ctrl + Z`。
-
-测试机上冷启动第一次约 19 秒，模型热起来后约 0.7–0.8 秒。其他显卡、显存是否充足、是否首次加载模型都会影响时间。
-
-也可以按 `Win + Shift + V` 打开 Advanced Paste 窗口，然后点 **Reframe 行话改写**。
+完成后可用下一节的健康检查或 CLI 测试验证。
 
 ## 仓库内容
 
 ```text
 .
 ├── README.md
+├── CHANGELOG.md
 ├── LICENSE
 ├── THIRD_PARTY_NOTICES.md
+├── config/
+│   └── reframe.json           # 动作名、默认模型、提供器 id、默认快捷键
 ├── prompts/
 │   ├── action.zh-CN.txt       # PowerToys 自定义动作提示词
 │   └── system.zh-CN.txt       # 本地提供器的系统提示词
@@ -117,18 +188,22 @@ ollama ps
 │   ├── sample-input.txt       # 一段较长的口语化测试输入
 │   └── before-after.md        # 实际改写示例
 └── scripts/
-    └── Test-Reframe.ps1       # 通过 PowerToys CLI 验证配置
+    ├── Install-Reframe.ps1    # 一键安装 / 重复运行以更新
+    ├── Test-ReframeHealth.ps1 # 健康检查；-Fix 修复服务、-Warm 预热
+    ├── Uninstall-Reframe.ps1  # 恢复安装前的 PowerToys 设置
+    ├── Test-Reframe.ps1       # 通过 PowerToys CLI 做真实改写测试
+    └── Reframe.Common.ps1     # 脚本共享函数
 ```
 
-### 测试 PowerToys 配置
+### 只测试改写链路
 
-先完成上面的提供器和自定义动作配置。然后在 PowerShell 中运行：
+安装完成后（无论用脚本还是手动配置），可在 PowerShell 中运行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Test-Reframe.ps1
 ```
 
-它会用仓库里的长测试文本调用 **PowerToys 自己的 Advanced Paste CLI**，打印耗时与改写结果，不改动你的剪贴板。若你的动作 ID 不是 1，可传入 `-Action`，或在终端运行 `PowerToys.AdvancedPaste.CLI.exe actions list` 查看。
+它会用仓库里的长测试文本调用 **PowerToys 自己的 Advanced Paste CLI**，打印耗时与改写结果，不改动你的剪贴板。若你的动作 ID 不是 1，可传入 `-Action`，或在终端运行 `PowerToys.AdvancedPaste.CLI.exe actions list` 查看。一键安装脚本结束前会自动运行这项测试。
 
 ## 提示词设计
 
@@ -142,6 +217,14 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-Reframe.ps1
 完整的可复制文本在 `prompts/` 中。想调整风格（例如“更像邮件”“更口语”“输出英文”），只需编辑 PowerToys 自定义动作里的提示词，不用改代码。
 
 ## 故障排查
+
+先运行健康检查，通常能直接看出哪一层出了问题：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeHealth.ps1 -Warm
+# 若只是 Ollama 服务没启动：
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeHealth.ps1 -Fix -Warm
+```
 
 ### 弹窗显示 “An error occurred during the paste operation”
 
@@ -180,6 +263,7 @@ Get-Content "$env:LOCALAPPDATA\Microsoft\PowerToys\AdvancedPaste\Logs\0.102.3101
 - 按此配方，选中文字只被发送到本机 `127.0.0.1:11434` 的 Ollama；不经过本项目的服务器（本项目没有服务器）。
 - 首次安装 PowerToys、Ollama，以及首次下载模型需要联网；上游软件各自可能有自己的更新检查或网络功能，请查看其隐私政策。
 - 输入法能看到密码、验证码、私人消息。**不要对密码、密钥等敏感内容使用 AI 改写**；若在公共或共享电脑上使用，先确认本地账号与屏幕访问安全。
+- 安装脚本修改的是当前 Windows 用户目录下的 PowerToys 设置；备份也在该用户目录。共享电脑上的其他 Windows 用户需要各自安装。
 - 本地 4B 模型不是专业编辑，可能改错、漏信息或产生不准确的措辞；请保留预览确认步骤，别盲目替换重要合同、法律或财务文本。
 - 本项目仅针对 Windows；不是微软拼音的内核插件，也不修改微软拼音。
 - `Reframe` 在上游是一种长报告式技能（8–12 个术语、类比、来源链接）。本仓库只借用其“把口语描述升级为专业表述”的思路，把它压缩成适合输入后即时替换的短提示词，不执行原版完整研究流程，也不联网查证引用。
