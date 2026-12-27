@@ -14,6 +14,13 @@ Maximum number of local knowledge entries to retrieve. Default: 5.
 .PARAMETER Model
 Ollama model name. Defaults to config/reframe.json.
 
+.PARAMETER OnlineFallback
+When the local knowledge base has no match, generate a search query locally
+and try the optional Bing RSS fallback. This sends the search query to Bing.
+
+.PARAMETER SearchQuery
+Optional explicit search query for the online fallback. Implies -OnlineFallback.
+
 .EXAMPLE
 powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeStandard.ps1
 
@@ -25,7 +32,9 @@ param(
     [string]$InputFile,
     [string]$OutputFile,
     [int]$MatchLimit = 5,
-    [string]$Model
+    [string]$Model,
+    [switch]$OnlineFallback,
+    [string]$SearchQuery
 )
 
 $ErrorActionPreference = 'Stop'
@@ -51,6 +60,12 @@ $request = @{ InputText = $text; MatchLimit = $MatchLimit }
 if ($Model) {
     $request.Model = $Model
 }
+if ($OnlineFallback -or $SearchQuery) {
+    $request.OnlineFallback = $true
+}
+if ($SearchQuery) {
+    $request.SearchQuery = $SearchQuery
+}
 $result = Get-ReframeStandardResult @request
 
 if ($OutputFile) {
@@ -62,8 +77,15 @@ else {
 }
 
 Write-Host ''
+Write-Host ("Mode: {0}" -f $result.Mode)
 Write-Host ("Model: {0}" -f $result.Model)
 Write-Host ("Local time: {0:F2}s" -f $result.ElapsedSeconds)
 Write-Host ("Local tokens: {0} prompt + {1} output = {2}" -f $result.PromptTokens, $result.OutputTokens, ($result.PromptTokens + $result.OutputTokens))
 Write-Host ("Retrieved: {0}" -f ($result.RetrievedTerms -join ' | '))
 Write-Host ("Attempts: {0}" -f $result.Attempts)
+if ($result.SearchQuery) {
+    Write-Host ("Search query sent: {0}" -f $result.SearchQuery)
+}
+foreach ($source in @($result.WebSources)) {
+    Write-Host ("Web source: {0} | {1}" -f $source.title, $source.url)
+}

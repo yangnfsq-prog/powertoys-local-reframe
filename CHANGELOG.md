@@ -1,5 +1,43 @@
 # Changelog
 
+## v0.4.0 - 2026-12-27
+
+### Added - optional online fallback
+
+- Standard mode can optionally search when the local knowledge base returns no
+  entries. The checkbox is off by default; normal local hits never trigger a
+  network call.
+- A local helper model first condenses the original requirement into a short
+  search query. The desktop UI shows that exact query in a confirmation dialog
+  before anything is sent to Bing RSS; only the query leaves the machine, not
+  the original text.
+- Searches use the public Bing RSS endpoint without an API key. Up to three
+  result pages are fetched, HTML paragraphs are scored against query keywords,
+  and only successfully fetched excerpts are supplied to the local report model.
+- Online reports use a separate prompt and validator: citations must use only
+  fetched source URLs, at least one source must be cited, the required sections
+  must be present, and the rewritten requirement is limited to 300 characters.
+- Network/search/page failures and blocked pages return a clear
+  `web-unavailable` note; they never fabricate a report or source.
+- CLI: `scripts/Test-ReframeStandard.ps1 -OnlineFallback` (and optional
+  `-SearchQuery`). The CLI switch is the explicit opt-in.
+
+### Kept unchanged
+
+- The PowerToys Ctrl+Alt+J quick rewrite remains untouched.
+- The local-only standard mode remains the default and is unchanged when the
+  online checkbox is off.
+
+### Limits
+
+- Bing RSS is a public no-key endpoint that may rate-limit, change, or be
+  unavailable on some networks. There is no guaranteed service level or
+  unlimited free quota.
+- Fetched pages and search results are untrusted data. Prototype validation
+  checks links and structure, not truth; verify important claims and beware of
+  prompt injection from web content.
+- Online fallback is slower and sends search terms to a third party.
+
 ## v0.3.0 - 2026-12-27
 
 ### Added - standard Reframe prototype

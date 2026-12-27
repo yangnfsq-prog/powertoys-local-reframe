@@ -1,6 +1,6 @@
 {
-  "windowTitle": "Reframe 标准版 · 本地原型 v0.3.0",
-  "intro": "粘贴一段口语化需求或描述，按“运行标准 Reframe”。原型会检索本地术语与案例库，再用本地模型生成一页精简报告；不会替换原输入，也不会联网查证。",
+  "windowTitle": "Reframe 标准版 · 本地原型 v0.4.0",
+  "intro": "粘贴一段口语化需求，按“运行标准 Reframe”。默认只查本地术语与案例库；勾选“联网补充”且本地未命中时，才会把确认后的搜索词发给 Bing 并读取少量公开网页。不会替换原输入。",
   "run": "运行标准 Reframe",
   "copy": "复制结果",
   "clear": "清空",
@@ -16,5 +16,13 @@
   "noMatch": "（本地知识库未命中可靠条目）",
   "inputLabel": "你的原话（口语化描述）",
   "outputLabel": "标准 Reframe 报告（Markdown 纯文本）",
-  "footer": "标准版是原型：检索使用本地关键词规则，资料来自本地 JSON，不进行实时联网核验。"
+  "footer": "标准版是原型：默认只查本地 JSON；勾选“联网补充”且未命中时才把搜索词发给 Bing，并尝试读取少量公开网页。",
+  "onlineCheckbox": "联网补充（仅本地未命中时；会把搜索词发给 Bing）",
+  "statusGeneratingQuery": "本地知识库未命中，正在本机提炼联网搜索词……",
+  "statusOnlineSearching": "正在经 Bing 搜索并读取网页来源，请稍候（只会发送已确认的搜索词）……",
+  "statusOnlineCancelled": "已取消联网搜索，没有发送任何搜索词。可继续使用 Ctrl+Alt+J 极速版。",
+  "statusWebDone": "联网补充完成：用时 {0:F1} 秒；网页来源 {1} 个；本地 token：{2} 输入 + {3} 输出；搜索词：{4}",
+  "statusWebUnavailable": "联网补充未找到可用来源，已返回未命中说明。",
+  "confirmOnlineTitle": "确认联网搜索",
+  "confirmOnlineBody": "本地知识库没有命中。\n\n即将发送给 Bing 的搜索词：\n{0}\n\n只发送这条搜索词，不发送原话。是否继续？"
 }

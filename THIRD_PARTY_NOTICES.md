@@ -18,3 +18,5 @@ This repository does not bundle the applications or model files listed below. In
 Trademarks and product names belong to their respective owners.
 
 The optional standard-mode knowledge base (`knowledge/terms.json`) contains short original summaries of public documentation and links to the referenced sources. Those sources remain subject to their own terms and licenses; the links are provided for attribution and further reading.
+
+The optional v0.4.0 online fallback does not bundle a search API. When the user explicitly opts in, it requests public Bing RSS search results and reads a small number of result pages. Bing and those third-party pages remain subject to their own terms, availability, and privacy practices. No claim of unlimited or guaranteed free search access is made.

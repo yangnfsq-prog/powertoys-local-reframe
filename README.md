@@ -13,14 +13,14 @@
 
 更多示例见 [examples/before-after.md](examples/before-after.md)。
 
-## v0.3.0 新功能：标准 Reframe 原型
+## 标准 Reframe 原型（v0.3.0 起）
 
 除保留原有极速改写外，v0.3.0 增加了独立的 **标准 Reframe** 模式：先检索本地术语与案例库，再让本地模型生成一页精简报告。它不修改 `Ctrl+Alt+J` 的设置，也不替代极速模式。
 
 | 模式 | 入口 | 输出 | 本机实测 |
 |---|---|---|---|
 | **极速改写** | PowerToys 中按 `Ctrl+Alt+J` | 一段改写后的正文 | 热身后约 0.4–2.4 秒；约 300–900 本地 token |
-| **标准 Reframe（原型）** | 双击 `Start-ReframeStandard.cmd` | 术语报告：3–5 个术语、对原话的引用、本地来源、遗漏点、压缩重写 | 样例约 11 秒；约 2400–3400 本地 token |
+| **标准 Reframe（原型）** | 双击 `Start-ReframeStandard.cmd` | 术语报告：3–5 个术语、对原话的引用、本地来源、遗漏点、压缩重写；v0.4.0 起可选联网补充 | 本地样例约 11 秒；约 2400–3400 本地 token |
 | **完整 Reframe** | 在联网 Agent 中调用原版技能 | 8–12 个术语、类比、联网核验链接、长报告 | 几十秒到数分钟；不在本仓库内 |
 
 ### 立即体验标准版
@@ -30,7 +30,7 @@
 3. 窗口已自动填入一段长口语化需求；也可以换成你自己的需求，点击 **“运行标准 Reframe”**。
 4. 等待约 10 秒，右侧/下方报告区出现结果；点击 **“复制结果”** 可复制 Markdown。它不会自动替换输入，也不会操作剪贴板，除非你点击复制。
 
-标准版目前只监听本机 Ollama，不打开浏览器、不联网检索。若 Ollama 没有运行，先执行 `scripts/Test-ReframeHealth.ps1 -Fix -Warm`。
+标准版默认只访问本机 Ollama，不打开浏览器、不联网检索。若 Ollama 没有运行，先执行 `scripts/Test-ReframeHealth.ps1 -Fix -Warm`。
 
 ### 标准版做了什么
 
@@ -46,11 +46,42 @@ qwen3:4b-instruct 生成 Markdown 报告
 
 每条知识包含：术语、口语关键词、通俗解释、真实案例、来源标题、来源链接、核验日期、可以向 AI 提的要求。当前种子库覆盖产品与项目管理、AI 应用与本地部署、隐私与权限、协作与版本管理、性能与可观测性、需求写作等方向。
 
+### v0.4.0 新功能：可选联网补充，默认关闭
+
+当本地 21 条知识库没有命中时，可以勾选窗口中的 **“联网补充（仅本地未命中时；会把搜索词发给 Bing）”**：
+
+```text
+本地知识库已命中 → 仍走纯本地报告，不联网
+本地知识库未命中 + 未勾选 → 原来的“本地知识库未命中”说明
+本地知识库未命中 + 已勾选
+    → 本地小模型把原话提炼成一条短搜索词
+    → 弹窗显示“即将发送给 Bing 的搜索词”，默认按钮是“否”
+    → 你点“是”后才把这条搜索词发给 Bing RSS
+    → 尝试读取前 3 个网页，抓取摘要段落并按相关度筛选
+    → 用单独的联网提示词让本地模型写报告
+    → 校验：只允许引用实际读取成功的网页 URL、至少引用一个来源、结构完整、重写不超过 300 字
+    → 网络/搜索/读取失败 → “联网补充未找到可用来源”，不编造报告
+```
+
+要点：
+
+- **默认不勾选**，本地命中时即使勾选也不会联网。
+- 联网时只发送本机提炼的短搜索词，不把整段原话发给 Bing；弹窗里可以看到具体词，默认选“否”。
+- 使用公开的 Bing RSS 搜索，不需要 API Key。它可能限流、改版或在某些网络下不可用，不保证永久免费或不限量；失败时自动退回未命中说明。
+- 网页内容、搜索结果都是不可信数据，提示词把它们当资料而不是指令。原型只做结构与链接校验，不能保证网页为真或模型没有理解错。
+- 联网明显更慢：用 OKR 需求实测，从提炼搜索词到生成联网报告约 22–36 秒（取决于网页读取速度）；另一次遇到网页超时则返回了未命中说明。
+
+命令行体验（`-OnlineFallback` 这个显式参数就代表你同意发送搜索词）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeStandard.ps1 -InputFile .\okr.txt -OnlineFallback -OutputFile .\okr-report.md
+```
+
 **原型的边界**
 
-- 当前检索是确定性的关键词规则，不是向量数据库，也不是在线搜索。没有命中时直接给出“本地知识库未命中”的说明，不调用模型、不编造术语或链接，耗时约 0 秒。
-- 本地资料没有实时核验，链接旁标注的是条目加入时的本地核验日期 `2026-12-27`。
-- 模型只允许引用命中的本地条目；程序会检查“每个提到的命中术语都保留来源链接、没有未知链接、结构完整、重写不超过 300 字”，不通过时最多让模型修正一次。
+- 本地检索是确定性的关键词规则，不是向量数据库。未勾选联网且没有命中时直接给出“本地知识库未命中”的说明，不调用模型、不编造术语或链接，耗时约 0 秒。
+- 本地资料没有实时核验，链接旁标注的是条目加入时的本地核验日期 `2026-12-27`。联网报告只引用实际读取到的网页，并显示抓取日期；网页标题有时会被模型轻微改写，以 URL 为准。
+- 模型只允许引用命中的本地条目或已读取的联网来源；程序会检查章节、引用 URL、重写长度与未知链接，不通过时最多让模型修正一次。
 - 4B 模型仍可能把个别限定词说得过重或遗漏细节。报告是辅助草稿，复制/采用前请自己核对，尤其是金额、合同、法律和对外承诺。
 - 想扩充领域：编辑 `knowledge/terms.json`（保持 UTF-8 JSON），按现有字段加条目，再运行 `scripts/Test-ReframeStandard.ps1` 验证。条目来源必须真实可核验，不要把未经证实的链接加入知识库。
 
@@ -63,6 +94,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Test-ReframeStandard.ps1 -Inp
 ```
 
 实际样例报告见 [examples/standard-sample-output.md](examples/standard-sample-output.md)。
+联网补充的实际样例见 [examples/standard-web-sample-output.md](examples/standard-web-sample-output.md)。
 
 ## 它是什么
 
@@ -234,18 +266,23 @@ ollama ps
 ├── config/
 │   ├── reframe.json            # 动作名、默认模型、提供器 id、默认快捷键
 │   ├── standard-context.zh-CN.json   # 检索上下文标签、校验与修复提示
-│   └── standard-ui.zh-CN.json        # 标准版窗口文案
+│   ├── standard-ui.zh-CN.json        # 标准版窗口文案
+│   └── standard-web.zh-CN.json       # 可选联网检索配置与中文标签
 ├── knowledge/
 │   └── terms.json             # 21 条本地术语、案例与来源
 ├── prompts/
 │   ├── action.zh-CN.txt       # PowerToys 自定义动作提示词
 │   ├── system.zh-CN.txt       # 极速版本地提供器的系统提示词
 │   ├── standard-system.zh-CN.txt     # 标准版报告提示词
-│   └── standard-nomatch.zh-CN.md     # 未命中时的确定性说明
+│   ├── standard-nomatch.zh-CN.md     # 本地未命中时的确定性说明
+│   ├── standard-search-query.zh-CN.txt # 本地提炼联网搜索词
+│   ├── standard-web-system.zh-CN.txt # 联网补充报告提示词
+│   └── standard-web-unavailable.zh-CN.md # 联网无可用来源时的说明
 ├── examples/
 │   ├── sample-input.txt       # 一段较长的口语化测试输入
 │   ├── before-after.md        # 极速改写示例
-│   └── standard-sample-output.md     # 标准版实际生成的报告
+│   ├── standard-sample-output.md     # 本地标准版实际生成的报告
+│   └── standard-web-sample-output.md # 联网补充实际生成的 OKR 报告
 └── scripts/
     ├── Install-Reframe.ps1    # 一键安装 / 重复运行以更新
     ├── Test-ReframeHealth.ps1 # 健康检查；-Fix 修复服务、-Warm 预热
@@ -253,6 +290,7 @@ ollama ps
     ├── Test-Reframe.ps1       # 通过 PowerToys CLI 做真实改写测试
     ├── ReframeStandard.UI.ps1 # 标准版本地桌面窗口
     ├── Reframe.Standard.ps1   # 检索、提示词组装、调用与校验
+    ├── Reframe.Web.ps1        # 可选联网：搜索词、Bing RSS、网页摘录与校验
     ├── Test-ReframeStandard.ps1 # 标准版 CLI 测试
     └── Reframe.Common.ps1     # 脚本共享函数
 ```

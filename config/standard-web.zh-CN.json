@@ -1,0 +1,28 @@
+{
+  "providerName": "Bing RSS",
+  "searchUrlTemplate": "https://www.bing.com/search?q={0}&format=rss&setlang=zh-Hans&cc=CN",
+  "searchTimeoutSeconds": 25,
+  "maxResults": 8,
+  "maxPagesToFetch": 3,
+  "maxExcerptsPerPage": 3,
+  "maxExcerptChars": 350,
+  "pageTimeoutSeconds": 12,
+  "maxPageBytes": 2000000,
+  "queryPromptFile": "prompts/standard-search-query.zh-CN.txt",
+  "webPromptFile": "prompts/standard-web-system.zh-CN.txt",
+  "unavailableFile": "prompts/standard-web-unavailable.zh-CN.md",
+  "labels": {
+    "contextHeader": "【联网检索资料（来自公开网页）】",
+    "entryHeader": "【联网资料 {0}】",
+    "title": "网页标题",
+    "url": "来源链接",
+    "fetchedAt": "抓取日期",
+    "excerpt": "网页摘录",
+    "searchQuery": "实际发送的搜索词",
+    "webPromptPrefix": "本地知识库没有命中。下面的联网资料是通过 Bing RSS 检索并实际读取成功的网页摘录。"
+  },
+  "repairPrefix": "上一版联网报告没有通过本地校验：",
+  "repairSuffix": " 请重新输出完整报告，只使用实际读取到的网页来源链接，不得编造或加入未提供的 URL；至少引用一个提供的来源，保留“重写后的需求”并把改写压缩在300字以内。",
+  "maxRewriteChars": 300,
+  "stopWords": ["什么", "如何", "怎么", "哪些", "一个", "我们", "是否", "可以", "需要", "进行", "实现", "使用"]
+}

@@ -68,6 +68,15 @@ $clearButton.Location = New-Object Drawing.Point(384, 318)
 $clearButton.Size = New-Object Drawing.Size(110, 38)
 $form.Controls.Add($clearButton)
 
+$onlineCheckBox = New-Object Windows.Forms.CheckBox
+$onlineCheckBox.Text = [string]$ui.onlineCheckbox
+$onlineCheckBox.Location = New-Object Drawing.Point(508, 322)
+$onlineCheckBox.Size = New-Object Drawing.Size(540, 30)
+$onlineCheckBox.FlatStyle = 'System'
+$onlineCheckBox.Checked = $false
+$onlineCheckBox.Font = New-Object Drawing.Font('Microsoft YaHei UI', 9)
+$form.Controls.Add($onlineCheckBox)
+
 $closeButton = New-Object Windows.Forms.Button
 $closeButton.Text = [string]$ui.close
 $closeButton.Location = New-Object Drawing.Point(1064, 318)
@@ -126,6 +135,7 @@ $runButton.Add_Click({
 
     $runButton.Enabled = $false
     $copyButton.Enabled = $false
+    $onlineCheckBox.Enabled = $false
     $statusLabel.Text = [string]$ui.statusRunning
     $statusLabel.ForeColor = [Drawing.Color]::FromArgb(180, 83, 9)
     $form.Cursor = [Windows.Forms.Cursors]::WaitCursor
@@ -134,19 +144,59 @@ $runButton.Add_Click({
 
     try {
         $result = Get-ReframeStandardResult -InputText $inputBox.Text
+        $cancelledOnline = $false
+        if ($result.Mode -eq 'none' -and $onlineCheckBox.Checked) {
+            $statusLabel.Text = [string]$ui.statusGeneratingQuery
+            $statusLabel.Refresh()
+            [Windows.Forms.Application]::DoEvents()
+            $webQuery = Get-ReframeWebSearchQuery -InputText $inputBox.Text
+            $confirmText = [string]::Format([string]$ui.confirmOnlineBody, [string]$webQuery.Query)
+            $choice = [Windows.Forms.MessageBox]::Show(
+                $confirmText,
+                [string]$ui.confirmOnlineTitle,
+                [Windows.Forms.MessageBoxButtons]::YesNo,
+                [Windows.Forms.MessageBoxIcon]::Question,
+                [Windows.Forms.MessageBoxDefaultButton]::Button2)
+            if ($choice -eq [Windows.Forms.DialogResult]::Yes) {
+                $statusLabel.Text = [string]$ui.statusOnlineSearching
+                $statusLabel.Refresh()
+                [Windows.Forms.Application]::DoEvents()
+                $result = Get-ReframeWebFallbackResult -InputText $inputBox.Text -SearchQuery ([string]$webQuery.Query)
+            }
+            else {
+                $cancelledOnline = $true
+            }
+        }
         $displayText = ([string]$result.Output).Replace("`r`n", "`n").Replace("`n", "`r`n")
         $outputBox.Text = $displayText
         $outputBox.SelectionStart = 0
         $outputBox.SelectionLength = 0
         $copyButton.Enabled = $true
-        if (@($result.Hits).Count -gt 0) {
-            $termNames = @($result.RetrievedTerms) -join ', '
-            $statusLabel.Text = [string]::Format([string]$ui.statusDone, $result.ElapsedSeconds, $result.PromptTokens, $result.OutputTokens, $termNames)
-            $statusLabel.ForeColor = [Drawing.Color]::FromArgb(21, 128, 61)
+        if ($cancelledOnline) {
+            $statusLabel.Text = [string]$ui.statusOnlineCancelled
+            $statusLabel.ForeColor = [Drawing.Color]::FromArgb(180, 83, 9)
         }
         else {
-            $statusLabel.Text = [string]$ui.statusNoMatch
-            $statusLabel.ForeColor = [Drawing.Color]::FromArgb(180, 83, 9)
+            switch ([string]$result.Mode) {
+                'local' {
+                    $termNames = @($result.RetrievedTerms) -join ', '
+                    $statusLabel.Text = [string]::Format([string]$ui.statusDone, $result.ElapsedSeconds, $result.PromptTokens, $result.OutputTokens, $termNames)
+                    $statusLabel.ForeColor = [Drawing.Color]::FromArgb(21, 128, 61)
+                }
+                'web' {
+                    $sourceCount = @($result.WebSources).Count
+                    $statusLabel.Text = [string]::Format([string]$ui.statusWebDone, $result.ElapsedSeconds, $sourceCount, $result.PromptTokens, $result.OutputTokens, [string]$result.SearchQuery)
+                    $statusLabel.ForeColor = [Drawing.Color]::FromArgb(21, 128, 61)
+                }
+                'web-unavailable' {
+                    $statusLabel.Text = [string]$ui.statusWebUnavailable
+                    $statusLabel.ForeColor = [Drawing.Color]::FromArgb(180, 83, 9)
+                }
+                default {
+                    $statusLabel.Text = [string]$ui.statusNoMatch
+                    $statusLabel.ForeColor = [Drawing.Color]::FromArgb(180, 83, 9)
+                }
+            }
         }
     }
     catch {
@@ -156,6 +206,7 @@ $runButton.Add_Click({
     }
     finally {
         $runButton.Enabled = $true
+        $onlineCheckBox.Enabled = $true
         $form.Cursor = [Windows.Forms.Cursors]::Default
     }
 })

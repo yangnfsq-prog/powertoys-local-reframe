@@ -1,4 +1,5 @@
 . (Join-Path $PSScriptRoot 'Reframe.Common.ps1')
+. (Join-Path $PSScriptRoot 'Reframe.Web.ps1')
 
 function Get-ReframeKnowledgeBase {
     $path = Join-Path (Get-ReframeRepoRoot) 'knowledge\terms.json'
@@ -174,7 +175,9 @@ function Get-ReframeStandardResult {
         [string]$Model,
         [string]$Endpoint,
         [int]$MatchLimit = 5,
-        [int]$TimeoutSeconds = 180
+        [int]$TimeoutSeconds = 180,
+        [switch]$OnlineFallback,
+        [string]$SearchQuery
     )
 
     if ([string]::IsNullOrWhiteSpace($InputText)) {
@@ -196,10 +199,14 @@ function Get-ReframeStandardResult {
     $labels = Get-ReframeContextLabels
     $retrieved = @(Get-ReframeKnowledgeMatches -Text $InputText -Limit $MatchLimit)
     if ($retrieved.Count -eq 0) {
+        if ($OnlineFallback) {
+            return (Get-ReframeWebFallbackResult -InputText $InputText -SearchQuery $SearchQuery -Model $Model -Endpoint $Endpoint -TimeoutSeconds $TimeoutSeconds)
+        }
         $fallbackPath = Join-Path (Get-ReframeRepoRoot) 'prompts\standard-nomatch.zh-CN.md'
         $fallback = [IO.File]::ReadAllText($fallbackPath, [Text.Encoding]::UTF8).TrimEnd()
         return [pscustomobject]@{
             Output = $fallback
+            Mode = 'none'
             Model = $Model
             ElapsedSeconds = 0.0
             ModelTotalSeconds = 0.0
@@ -209,6 +216,9 @@ function Get-ReframeStandardResult {
             RetrievedTerms = @()
             Hits = @()
             MatchLimit = $MatchLimit
+            SearchQuery = ''
+            SearchResultsCount = 0
+            WebSources = @()
         }
     }
 
@@ -298,6 +308,7 @@ function Get-ReframeStandardResult {
 
     return [pscustomobject]@{
         Output = $output
+        Mode = 'local'
         Model = $Model
         ElapsedSeconds = [Math]::Round($watch.Elapsed.TotalSeconds, 2)
         ModelTotalSeconds = $totalFromModel
@@ -307,5 +318,8 @@ function Get-ReframeStandardResult {
         RetrievedTerms = @($terms)
         Hits = @($hits)
         MatchLimit = $MatchLimit
+        SearchQuery = ''
+        SearchResultsCount = 0
+        WebSources = @()
     }
 }
